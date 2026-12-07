@@ -6,6 +6,7 @@ import { useAuth } from '../stores/auth'
 import { ApiError } from '../api'
 import { errorText } from '../i18n/errors'
 import LocaleSwitcher from '../components/LocaleSwitcher.vue'
+import ThemeToggle from '../components/ThemeToggle.vue'
 
 const { t } = useI18n()
 const auth = useAuth()
@@ -36,7 +37,7 @@ async function submit() {
 </script>
 
 <template>
-  <div class="corner"><LocaleSwitcher /></div>
+  <div class="corner"><ThemeToggle /><LocaleSwitcher /></div>
   <main class="center">
     <form class="card" @submit.prevent="submit">
       <h1>Trúnaðarmaðr</h1>
