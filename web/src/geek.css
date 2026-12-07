@@ -1,0 +1,40 @@
+:root { font-size: 14px; }
+::selection { background: var(--accent); color: var(--accent-text); }
+* { scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
+:root[data-theme="dark"] body {
+  background-image: repeating-linear-gradient(0deg, transparent 0 2px, rgba(57, 255, 136, .022) 2px 3px);
+  background-attachment: fixed;
+}
+
+/* brand + headings read like a shell prompt */
+.bar strong::before { content: "~/"; color: var(--accent); }
+.bar strong::after { content: "_"; color: var(--accent); animation: blink 1.1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .bar strong::after { animation: none; } }
+.page > h2::before, .dialog h2::before, .card h1::before { content: "> "; color: var(--accent); }
+.stat h3::before { content: "// "; color: var(--accent); }
+.table th::before { content: "# "; color: var(--accent); }
+.table th, .stat h3, .delivery h3 { text-transform: lowercase; letter-spacing: .04em; }
+
+/* controls: outlined, fill on hover */
+input, textarea, select { caret-color: var(--accent); }
+input:focus, textarea:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), var(--glow); }
+button { background: transparent; color: var(--accent); border: 1px solid var(--accent); box-shadow: none; text-transform: lowercase; letter-spacing: .03em; }
+button:hover:not(:disabled) { background: var(--accent); color: var(--accent-text); box-shadow: var(--glow); }
+button.secondary { background: transparent; color: var(--text-2); border-color: var(--border-strong); }
+button.secondary:hover:not(:disabled) { background: var(--hover); color: var(--text); box-shadow: none; }
+button.danger { background: transparent; color: var(--danger); border-color: var(--danger); }
+button.danger:hover:not(:disabled) { background: var(--danger); color: var(--accent-text); filter: none; box-shadow: none; }
+button.link { border: 0; background: none; color: var(--accent); }
+button.link:hover:not(:disabled) { background: none; color: var(--accent-hover); box-shadow: none; filter: none; }
+
+/* shapes */
+.avatar, :root[data-theme="dark"] .avatar { background: var(--accent-soft); color: var(--accent); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); font-weight: 700; }
+.badge, .chip, .pill { border-radius: var(--radius-sm); }
+.pill { border: 1px solid currentColor; }
+.list li.unread::before { border-radius: 0; box-shadow: var(--glow); }
+.tabs a { border-radius: 0; }
+.tabs a.router-link-active { background: transparent; box-shadow: inset 0 -2px 0 var(--accent); }
+.folders a.active { background: var(--accent-soft); box-shadow: inset 2px 0 0 var(--accent); }
+.card, .dialog { border-color: var(--border-strong); box-shadow: var(--glow), var(--shadow-md); }
+.fp.big { border-color: var(--accent); }

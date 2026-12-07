@@ -7,6 +7,7 @@ import { useAuth } from './stores/auth'
 import { setUnauthorizedHandler } from './api'
 import { i18n, initialLocale, setLocale } from './i18n'
 import './style.css'
+import './geek.css'
 
 const app = createApp(App)
 const pinia = createPinia()

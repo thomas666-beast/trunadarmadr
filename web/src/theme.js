@@ -10,19 +10,16 @@ function stored() {
 }
 
 export function currentTheme() {
-  return document.documentElement.dataset.theme || 'light'
+  return document.documentElement.dataset.theme || 'dark'
 }
 
 export function applyTheme(t) {
   document.documentElement.dataset.theme = t
 }
 
+// The geek theme is dark unless the user picked light.
 export function initTheme() {
-  const mq = window.matchMedia?.('(prefers-color-scheme: dark)')
-  applyTheme(stored() ?? (mq?.matches ? 'dark' : 'light'))
-  mq?.addEventListener?.('change', (e) => {
-    if (!stored()) applyTheme(e.matches ? 'dark' : 'light')
-  })
+  applyTheme(stored() ?? 'dark')
 }
 
 export function toggleTheme() {
