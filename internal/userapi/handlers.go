@@ -39,22 +39,21 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request, _ *authed) error 
 	if len(name) > 64 {
 		name = name[:64]
 	}
-	userKey, ipKey := "u:"+name, "ip:"+s.clientIP(r)
-	if s.userFails.blocked(userKey) || s.ipFails.blocked(ipKey) {
-		w.Header().Set("Retry-After", "900")
+	ip := s.clientIP(r)
+	if wait := s.lockWait(name, ip); wait > 0 {
+		w.Header().Set("Retry-After", strconv.Itoa(wait))
 		return httpErr(http.StatusTooManyRequests, "too many failed attempts, try again later")
 	}
 
 	u, err := users.Authenticate(r.Context(), s.Store, req.Username, req.Password)
 	if errors.Is(err, users.ErrInvalidCredentials) {
-		s.userFails.add(userKey)
-		s.ipFails.add(ipKey)
+		s.recordFailure(r, name, ip)
 		return httpErr(http.StatusUnauthorized, "invalid username or password")
 	}
 	if err != nil {
 		return err
 	}
-	s.userFails.reset(userKey)
+	s.pairFails.reset(pairKey(name, ip))
 
 	token, err := randomToken()
 	if err != nil {

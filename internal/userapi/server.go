@@ -32,6 +32,7 @@ type Server struct {
 
 	secret    []byte
 	userFails *limiter
+	pairFails *limiter
 	ipFails   *limiter
 	proxies   proxyList
 }
@@ -44,7 +45,8 @@ func New(st *store.Store, node *peerapi.Node, secret string, cookieSecure bool) 
 		SessionTTL:   12 * time.Hour,
 		Now:          time.Now,
 		secret:       []byte(secret),
-		userFails:    newLimiter(5, 15*time.Minute),
+		pairFails:    newLimiter(5, 15*time.Minute),
+		userFails:    newLimiter(50, 15*time.Minute),
 		ipFails:      newLimiter(30, 15*time.Minute),
 	}
 }

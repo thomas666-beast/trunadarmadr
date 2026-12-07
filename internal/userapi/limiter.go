@@ -41,7 +41,7 @@ func (l *limiter) blocked(key string) bool {
 	return len(l.recent(key)) >= l.max
 }
 
-func (l *limiter) add(key string) {
+func (l *limiter) add(key string) int {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	if len(l.hits) > 10000 {
@@ -50,10 +50,25 @@ func (l *limiter) add(key string) {
 		}
 	}
 	l.hits[key] = append(l.hits[key], l.now())
+	return len(l.hits[key])
 }
 
 func (l *limiter) reset(key string) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	delete(l.hits, key)
+}
+
+// retryAfter reports how long until key is below the limit again (0 if it is not blocked).
+func (l *limiter) retryAfter(key string) time.Duration {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	r := l.recent(key)
+	if len(r) < l.max {
+		return 0
+	}
+	if d := r[len(r)-l.max].Add(l.window).Sub(l.now()); d > 0 {
+		return d
+	}
+	return 0
 }

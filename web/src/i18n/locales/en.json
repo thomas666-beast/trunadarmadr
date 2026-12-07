@@ -230,7 +230,8 @@
         "peering_requested": "Peering requested",
         "peering_active": "Peering active",
         "peer_quota_set": "Peer limit changed",
-        "peering_revoked": "Peering revoked"
+        "peering_revoked": "Peering revoked",
+        "login_locked": "Login locked"
       }
     }
   },
