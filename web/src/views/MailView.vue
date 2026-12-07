@@ -10,6 +10,7 @@ import MessageList from '../components/MessageList.vue'
 import MessageReader from '../components/MessageReader.vue'
 import ComposeDialog from '../components/ComposeDialog.vue'
 import LocaleSwitcher from '../components/LocaleSwitcher.vue'
+import ThemeToggle from '../components/ThemeToggle.vue'
 
 const { t } = useI18n()
 const auth = useAuth()
@@ -68,6 +69,7 @@ onUnmounted(() => clearInterval(timer))
     <span class="grow"></span>
     <span>{{ auth.user.address || auth.user.username }}</span>
     <RouterLink v-if="auth.isAdmin" to="/admin">{{ $t('common.admin') }}</RouterLink>
+    <ThemeToggle />
     <LocaleSwitcher />
     <button class="secondary" @click="logout">{{ $t('common.signOut') }}</button>
   </header>

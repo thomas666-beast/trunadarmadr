@@ -2,6 +2,7 @@
 import { useRouter } from 'vue-router'
 import { useAuth } from '../stores/auth'
 import LocaleSwitcher from '../components/LocaleSwitcher.vue'
+import ThemeToggle from '../components/ThemeToggle.vue'
 
 const auth = useAuth()
 const router = useRouter()
@@ -24,6 +25,7 @@ async function logout() {
     <span class="grow"></span>
     <span>{{ auth.user.username }}</span>
     <RouterLink to="/">{{ $t('common.mailbox') }}</RouterLink>
+    <ThemeToggle />
     <LocaleSwitcher />
     <button class="secondary" @click="logout">{{ $t('common.signOut') }}</button>
   </header>

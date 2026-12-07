@@ -7,7 +7,8 @@
     "mailbox": "Mailbox",
     "language": "Language",
     "confirm": "Confirm",
-    "save": "Save"
+    "save": "Save",
+    "theme": "Switch light/dark theme"
   },
   "login": {
     "username": "Username",
