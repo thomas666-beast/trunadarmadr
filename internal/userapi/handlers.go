@@ -39,7 +39,7 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request, _ *authed) error 
 	if len(name) > 64 {
 		name = name[:64]
 	}
-	userKey, ipKey := "u:"+name, "ip:"+clientIP(r)
+	userKey, ipKey := "u:"+name, "ip:"+s.clientIP(r)
 	if s.userFails.blocked(userKey) || s.ipFails.blocked(ipKey) {
 		w.Header().Set("Retry-After", "900")
 		return httpErr(http.StatusTooManyRequests, "too many failed attempts, try again later")

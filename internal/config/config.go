@@ -20,7 +20,8 @@ type Config struct {
 	TLSKeyFile         string
 	PeerCAFile         string
 	CookieSecure       bool
-	AuditRetentionDays int // 0 keeps audit entries forever
+	TrustedProxies     string // comma-separated IPs/CIDRs whose X-Forwarded-For is trusted
+	AuditRetentionDays int    // 0 keeps audit entries forever
 }
 
 func loadDotenv() {
@@ -61,6 +62,7 @@ func Load() Config {
 		TLSKeyFile:         env("TRUNA_TLS_KEY", ""),
 		PeerCAFile:         env("TRUNA_PEER_CA_FILE", ""),
 		CookieSecure:       os.Getenv("TRUNA_COOKIE_SECURE") != "false",
+		TrustedProxies:     env("TRUNA_TRUSTED_PROXIES", ""),
 		AuditRetentionDays: envInt("TRUNA_AUDIT_RETENTION_DAYS", 0),
 	}
 }

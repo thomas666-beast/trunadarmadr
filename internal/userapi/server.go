@@ -9,7 +9,6 @@ import (
 	"encoding/json"
 	"errors"
 	"log"
-	"net"
 	"net/http"
 	"time"
 
@@ -34,6 +33,7 @@ type Server struct {
 	secret    []byte
 	userFails *limiter
 	ipFails   *limiter
+	proxies   proxyList
 }
 
 func New(st *store.Store, node *peerapi.Node, secret string, cookieSecure bool) *Server {
@@ -168,14 +168,6 @@ func (s *Server) authenticate(r *http.Request) (*authed, error) {
 		return nil, httpErr(http.StatusUnauthorized, "not signed in")
 	}
 	return &authed{User: user, Session: sess}, nil
-}
-
-func clientIP(r *http.Request) string {
-	host, _, err := net.SplitHostPort(r.RemoteAddr)
-	if err != nil {
-		return r.RemoteAddr
-	}
-	return host
 }
 
 // RunMaintenance runs periodic housekeeping (sessions, replay records, audit retention) until done is closed.
