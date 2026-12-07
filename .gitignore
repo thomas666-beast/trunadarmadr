@@ -1,0 +1,12 @@
+.env
+data/
+demo/a.env
+demo/b.env
+demo/tls/
+demo/bin/
+internal/webui/dist/*
+!internal/webui/dist/.gitkeep
+
+# local artifacts
+demo/perf.env
+/bin/

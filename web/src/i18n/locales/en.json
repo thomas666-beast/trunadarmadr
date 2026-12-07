@@ -1,0 +1,249 @@
+{
+  "common": {
+    "signOut": "Sign out",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "admin": "Admin",
+    "mailbox": "Mailbox",
+    "language": "Language",
+    "confirm": "Confirm",
+    "save": "Save"
+  },
+  "login": {
+    "username": "Username",
+    "password": "Password",
+    "submit": "Sign in",
+    "busy": "Signing in…",
+    "wrong": "Wrong username or password."
+  },
+  "folders": {
+    "inbox": "Inbox",
+    "sent": "Sent",
+    "trash": "Trash",
+    "drafts": "Drafts"
+  },
+  "mail": {
+    "newMessage": "New message",
+    "select": "Select a message",
+    "empty": "No messages",
+    "loadMore": "Load more",
+    "noSubject": "(no subject)",
+    "from": "From",
+    "to": "To",
+    "date": "Date",
+    "reply": "Reply",
+    "replySubject": "Re: {subject}",
+    "wrote": "{from} wrote:",
+    "confirmDelete": "Delete this message?"
+  },
+  "compose": {
+    "title": "New message",
+    "to": "To",
+    "toPlaceholder": "name{'@'}company.com",
+    "subject": "Subject",
+    "body": "Message",
+    "send": "Send",
+    "sending": "Sending…",
+    "badAddress": "Enter a full address such as name{'@'}company.com (a port is allowed: name{'@'}host:9443)."
+  },
+  "delivery": {
+    "title": "Delivery",
+    "checking": "Checking…",
+    "none": "No delivery information.",
+    "attempts": "no attempts | {n} attempt | {n} attempts",
+    "status": {
+      "queued": "Queued",
+      "sent": "Sent",
+      "failed": "Failed",
+      "unknown": "Unknown"
+    }
+  },
+  "admin": {
+    "title": "Administration",
+    "nav": {
+      "overview": "Overview",
+      "peers": "Peers",
+      "users": "Users",
+      "audit": "Audit log"
+    },
+    "overview": {
+      "title": "Overview",
+      "waiting": "no peering requests waiting | {n} peering request is waiting for your decision | {n} peering requests are waiting for your decision",
+      "review": "Review",
+      "peers": "Peers",
+      "outbox": "Outgoing mail queue",
+      "users": "Users",
+      "usersValue": "{active} active of {total}",
+      "messages": "Messages stored",
+      "inbound": "Received in the last hour",
+      "none": "None"
+    },
+    "peers": {
+      "title": "Peers",
+      "empty": "No peers yet. Request peering with another company below.",
+      "add": {
+        "title": "Request peering",
+        "host": "Company node address",
+        "hostPlaceholder": "trunadarmadr.example.com",
+        "fingerprint": "Expected fingerprint (optional)",
+        "fingerprintHint": "If the other company's admin gave you their node fingerprint, enter it here. Peering is refused if it does not match.",
+        "submit": "Send request",
+        "busy": "Sending…",
+        "badHost": "Enter a hostname such as trunadarmadr.example.com (a port is allowed).",
+        "badFingerprint": "A fingerprint is 32 hexadecimal characters.",
+        "sent": "Peering request sent to {host}."
+      },
+      "col": {
+        "host": "Node",
+        "state": "State",
+        "fingerprint": "Fingerprint",
+        "expires": "Expires",
+        "limit": "Hourly limit",
+        "actions": "Actions"
+      },
+      "state": {
+        "outgoing_pending": "Waiting for them",
+        "awaiting_confirm": "Awaiting confirmation",
+        "active": "Active",
+        "revoked": "Revoked"
+      },
+      "action": {
+        "accept": "Accept",
+        "reject": "Reject",
+        "resend": "Resend confirmation",
+        "revoke": "Revoke",
+        "request": "Request again",
+        "setLimit": "Set limit"
+      },
+      "limit": {
+        "default": "Default",
+        "perHour": "{n} per hour",
+        "label": "Messages per hour (0 = default)",
+        "saved": "Limit updated for {host}.",
+        "invalid": "Enter a whole number from 0 to 1000000."
+      },
+      "done": {
+        "accepted": "Peering with {host} is now active.",
+        "rejected": "Peering with {host} was rejected.",
+        "revoked": "Peering with {host} was revoked.",
+        "resent": "Confirmation sent to {host}.",
+        "revokedWarning": "Revoked here, but the other node could not be notified: {detail}"
+      },
+      "accept": {
+        "title": "Accept peering with {host}",
+        "intro": "Compare this fingerprint with the one the other company's admin gives you over a different channel, such as a phone call or in person.",
+        "theirs": "Fingerprint received from the peer",
+        "paste": "Paste the fingerprint you were given (optional)",
+        "match": "The fingerprints match.",
+        "mismatch": "The fingerprints do not match. Do not accept.",
+        "invalid": "That is not a valid fingerprint (32 hexadecimal characters).",
+        "verified": "I have verified this fingerprint with the other company.",
+        "confirm": "Accept peering"
+      },
+      "confirmReject": {
+        "title": "Reject {host}?",
+        "message": "The peering request from this company will be declined."
+      },
+      "confirmRevoke": {
+        "title": "Revoke peering with {host}?",
+        "message": "No messages can be exchanged with this company until peering is set up again."
+      }
+    },
+    "password": {
+      "show": "Show",
+      "hide": "Hide",
+      "generate": "Generate"
+    },
+    "users": {
+      "title": "Users",
+      "empty": "No users.",
+      "you": "you",
+      "col": {
+        "username": "Username",
+        "role": "Role",
+        "status": "Status",
+        "created": "Created",
+        "actions": "Actions"
+      },
+      "status": {
+        "active": "Active",
+        "disabled": "Disabled"
+      },
+      "action": {
+        "disable": "Disable",
+        "enable": "Enable",
+        "resetPassword": "Reset password"
+      },
+      "add": {
+        "title": "Create user",
+        "username": "Username",
+        "password": "Password",
+        "role": "Role",
+        "submit": "Create user",
+        "busy": "Creating…",
+        "required": "Enter a username and a password."
+      },
+      "done": {
+        "created": "User {name} was created.",
+        "disabled": "{name} was disabled and signed out.",
+        "enabled": "{name} was enabled.",
+        "reset": "The password for {name} was changed and all their sessions were ended."
+      },
+      "confirmDisable": {
+        "title": "Disable {name}?",
+        "message": "They are signed out immediately and cannot sign in until you enable the account again."
+      },
+      "reset": {
+        "title": "Reset password for {name}",
+        "password": "New password",
+        "hint": "Share the new password through a secure channel. All of the user's sessions are ended.",
+        "submit": "Change password"
+      }
+    },
+    "audit": {
+      "title": "Audit log",
+      "filter": {
+        "action": "Action",
+        "peer": "Peer",
+        "apply": "Apply filters",
+        "clear": "Clear"
+      },
+      "refresh": "Refresh",
+      "col": {
+        "time": "Time",
+        "actor": "Actor",
+        "action": "Action",
+        "peer": "Peer",
+        "detail": "Details"
+      },
+      "empty": "No entries match.",
+      "page": "Page {n}",
+      "newer": "Newer",
+      "older": "Older",
+      "action": {
+        "user_created": "User created",
+        "user_disabled": "User disabled",
+        "user_enabled": "User enabled",
+        "user_password_reset": "Password reset",
+        "admin_request_peering": "Peering requested (admin)",
+        "peering_requested": "Peering requested",
+        "peering_active": "Peering active",
+        "peer_quota_set": "Peer limit changed",
+        "peering_revoked": "Peering revoked"
+      }
+    }
+  },
+  "errors": {
+    "network": "Cannot reach the server. Check your connection.",
+    "status_401": "Your session has expired. Please sign in again.",
+    "status_403": "You are not allowed to do that.",
+    "status_404": "Not found.",
+    "status_429": "Too many requests. Try again later.",
+    "status_5xx": "The server had a problem. Try again later.",
+    "generic": "Something went wrong."
+  },
+  "roles": {
+    "user": "User",
+    "admin": "Administrator"
+  }
+}
