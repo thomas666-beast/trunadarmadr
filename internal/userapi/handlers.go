@@ -243,6 +243,9 @@ func (s *Server) send(w http.ResponseWriter, r *http.Request, a *authed) error {
 	if len(req.Body) > store.MaxBodyLen {
 		return httpErr(http.StatusRequestEntityTooLarge, "message too large")
 	}
+	if err := s.checkSendLimit(w, r, a); err != nil {
+		return err
+	}
 	id, err := s.Node.Send(r.Context(), a.User, req.To, req.Subject, req.Body)
 	switch {
 	case errors.Is(err, peerapi.ErrNoPeering):

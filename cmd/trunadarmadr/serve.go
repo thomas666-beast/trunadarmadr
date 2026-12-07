@@ -62,6 +62,7 @@ func serve(parent context.Context, cfg config.Config, st *store.Store) error {
 	if err := api.SetTrustedProxies(cfg.TrustedProxies); err != nil {
 		return err
 	}
+	api.SetSendLimit(cfg.SendLimitPerHour)
 	newSrv := func(addr string, h http.Handler) *http.Server {
 		return &http.Server{
 			Addr: addr, Handler: h,

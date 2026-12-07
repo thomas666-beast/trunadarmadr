@@ -22,6 +22,7 @@ type Config struct {
 	CookieSecure       bool
 	TrustedProxies     string // comma-separated IPs/CIDRs whose X-Forwarded-For is trusted
 	AuditRetentionDays int    // 0 keeps audit entries forever
+	SendLimitPerHour   int    // per-user sends per hour; 0 disables
 }
 
 func loadDotenv() {
@@ -64,6 +65,7 @@ func Load() Config {
 		CookieSecure:       os.Getenv("TRUNA_COOKIE_SECURE") != "false",
 		TrustedProxies:     env("TRUNA_TRUSTED_PROXIES", ""),
 		AuditRetentionDays: envInt("TRUNA_AUDIT_RETENTION_DAYS", 0),
+		SendLimitPerHour:   envInt("TRUNA_SEND_LIMIT_PER_HOUR", 200),
 	}
 }
 
