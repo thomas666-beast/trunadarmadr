@@ -42,6 +42,7 @@ type RevokeRequest struct {
 }
 
 type Node struct {
+	rates peerRates
 	Host  string
 	Keys  *crypto.NodeKeys
 	Store *store.Store

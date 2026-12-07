@@ -232,7 +232,8 @@
         "peer_quota_set": "Peer limit changed",
         "peering_revoked": "Peering revoked",
         "login_locked": "Login locked",
-        "send_limited": "Send limit reached"
+        "send_limited": "Send limit reached",
+        "peer_rate_limited": "Peer rate limited"
       }
     }
   },

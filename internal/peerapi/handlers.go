@@ -25,15 +25,15 @@ func apiErr(code int, format string, a ...any) error {
 
 func (n *Node) Handler() http.Handler {
 	mux := http.NewServeMux()
-	mux.HandleFunc("POST /peer/v1/handshake", n.wrap(n.handleHandshake))
-	mux.HandleFunc("POST /peer/v1/accept", n.wrap(n.handleAccept))
-	mux.HandleFunc("POST /peer/v1/revoke", n.wrap(n.handleRevoke))
-	mux.HandleFunc("POST /peer/v1/deliver", n.wrapLimit(MaxEnvelopeBytes, n.handleDeliver))
+	mux.HandleFunc("POST /peer/v1/handshake", n.limited(rateControl, n.wrap(n.handleHandshake)))
+	mux.HandleFunc("POST /peer/v1/accept", n.limited(rateControl, n.wrap(n.handleAccept)))
+	mux.HandleFunc("POST /peer/v1/revoke", n.limited(rateControl, n.wrap(n.handleRevoke)))
+	mux.HandleFunc("POST /peer/v1/deliver", n.limited(rateDeliver, n.wrapLimit(MaxEnvelopeBytes, n.handleDeliver)))
 	return mux
 }
 
 func (n *Node) wrap(f func(http.ResponseWriter, *http.Request) error) http.HandlerFunc {
-	return n.wrapLimit(64<<10, f)
+	return n.wrapLimit(16<<10, f)
 }
 
 func (n *Node) wrapLimit(limit int64, f func(http.ResponseWriter, *http.Request) error) http.HandlerFunc {
@@ -99,6 +99,11 @@ func (n *Node) handleHandshake(w http.ResponseWriter, r *http.Request) error {
 	}
 	if _, err := peering.Next(state, peering.EvReceiveRequest); err != nil {
 		return apiErr(409, "a request from this node cannot be accepted in its current state")
+	}
+	if existing == nil {
+		if err := n.checkPendingCap(ctx); err != nil {
+			return err
+		}
 	}
 	raw, err := json.Marshal(rec)
 	if err != nil {
