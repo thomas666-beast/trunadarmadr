@@ -42,13 +42,13 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request, _ *authed) error 
 	ip := s.clientIP(r)
 	if wait := s.lockWait(name, ip); wait > 0 {
 		w.Header().Set("Retry-After", strconv.Itoa(wait))
-		return httpErr(http.StatusTooManyRequests, "too many failed attempts, try again later")
+		return httpCode(http.StatusTooManyRequests, "login_locked", "too many failed attempts, try again later")
 	}
 
 	u, err := users.Authenticate(r.Context(), s.Store, req.Username, req.Password)
 	if errors.Is(err, users.ErrInvalidCredentials) {
 		s.recordFailure(r, name, ip)
-		return httpErr(http.StatusUnauthorized, "invalid username or password")
+		return httpCode(http.StatusUnauthorized, "invalid_credentials", "invalid username or password")
 	}
 	if err != nil {
 		return err
@@ -137,12 +137,12 @@ func (s *Server) listMessages(w http.ResponseWriter, r *http.Request, a *authed)
 		folder = "inbox"
 	}
 	if !store.ValidFolder(folder) {
-		return httpErr(http.StatusBadRequest, "invalid folder")
+		return httpCode(http.StatusBadRequest, "invalid_folder", "invalid folder")
 	}
 	limit, _ := strconv.Atoi(q.Get("limit"))
 	list, next, err := s.Store.ListMessagesPage(r.Context(), a.User.ID, folder, limit, q.Get("cursor"))
 	if errors.Is(err, store.ErrBadCursor) {
-		return httpErr(http.StatusBadRequest, "invalid cursor")
+		return httpCode(http.StatusBadRequest, "invalid_cursor", "invalid cursor")
 	}
 	if err != nil {
 		return err
@@ -161,7 +161,7 @@ func (s *Server) getMessage(w http.ResponseWriter, r *http.Request, a *authed) e
 		return err
 	}
 	if m == nil {
-		return httpErr(http.StatusNotFound, "not found")
+		return httpCode(http.StatusNotFound, "not_found", "not found")
 	}
 	writeJSON(w, http.StatusOK, messageJSON{m.ID, m.Folder, m.From, m.To, m.Subject, m.Body, m.IsRead, m.CreatedAt})
 	return nil
@@ -169,7 +169,7 @@ func (s *Server) getMessage(w http.ResponseWriter, r *http.Request, a *authed) e
 
 func notFoundOr(err error) error {
 	if errors.Is(err, store.ErrNotFound) {
-		return httpErr(http.StatusNotFound, "not found")
+		return httpCode(http.StatusNotFound, "not_found", "not found")
 	}
 	return err
 }
@@ -182,7 +182,7 @@ func (s *Server) markRead(w http.ResponseWriter, r *http.Request, a *authed) err
 		return err
 	}
 	if req.Read == nil {
-		return httpErr(http.StatusBadRequest, `"read" is required`)
+		return httpCode(http.StatusBadRequest, "read_required", `"read" is required`)
 	}
 	if err := s.Store.MarkRead(r.Context(), a.User.ID, r.PathValue("id"), *req.Read); err != nil {
 		return notFoundOr(err)
@@ -199,7 +199,7 @@ func (s *Server) moveMessage(w http.ResponseWriter, r *http.Request, a *authed) 
 		return err
 	}
 	if !store.ValidFolder(req.Folder) {
-		return httpErr(http.StatusBadRequest, "invalid folder")
+		return httpCode(http.StatusBadRequest, "invalid_folder", "invalid folder")
 	}
 	if err := s.Store.MoveMessage(r.Context(), a.User.ID, r.PathValue("id"), req.Folder); err != nil {
 		return notFoundOr(err)
@@ -235,13 +235,13 @@ func (s *Server) send(w http.ResponseWriter, r *http.Request, a *authed) error {
 		return err
 	}
 	if err := peerapi.ValidateAddress(req.To); err != nil {
-		return httpErr(http.StatusBadRequest, err.Error())
+		return httpCode(http.StatusBadRequest, "invalid_address", err.Error())
 	}
 	if len(req.Subject) > store.MaxSubjectLen {
-		return httpErr(http.StatusBadRequest, "subject too long")
+		return httpCode(http.StatusBadRequest, "subject_too_long", "subject too long")
 	}
 	if len(req.Body) > store.MaxBodyLen {
-		return httpErr(http.StatusRequestEntityTooLarge, "message too large")
+		return httpCode(http.StatusRequestEntityTooLarge, "message_too_large", "message too large")
 	}
 	if err := s.checkSendLimit(w, r, a); err != nil {
 		return err
@@ -249,11 +249,11 @@ func (s *Server) send(w http.ResponseWriter, r *http.Request, a *authed) error {
 	id, err := s.Node.Send(r.Context(), a.User, req.To, req.Subject, req.Body)
 	switch {
 	case errors.Is(err, peerapi.ErrNoPeering):
-		return httpErr(http.StatusUnprocessableEntity, err.Error())
+		return httpCode(http.StatusUnprocessableEntity, "no_peering", err.Error())
 	case errors.Is(err, peerapi.ErrNoSuchUser):
-		return httpErr(http.StatusNotFound, err.Error())
+		return httpCode(http.StatusNotFound, "no_such_user", err.Error())
 	case errors.Is(err, envelope.ErrTooLarge):
-		return httpErr(http.StatusRequestEntityTooLarge, "message too large")
+		return httpCode(http.StatusRequestEntityTooLarge, "message_too_large", "message too large")
 	case err != nil:
 		return err
 	}

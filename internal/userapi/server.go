@@ -56,11 +56,17 @@ func New(st *store.Store, node *peerapi.Node, secret string, cookieSecure bool) 
 type httpError struct {
 	Code int
 	Msg  string
+	Key  string // stable machine-readable code, optional
 }
 
 func (e *httpError) Error() string { return e.Msg }
 
 func httpErr(code int, msg string) error { return &httpError{Code: code, Msg: msg} }
+
+// httpCode is httpErr plus a stable code the UI translates.
+func httpCode(status int, key, msg string) error {
+	return &httpError{Code: status, Key: key, Msg: msg}
+}
 
 type authed struct {
 	User    *store.User
@@ -105,7 +111,7 @@ func (s *Server) handle(f handlerFunc, requireAuth bool) http.HandlerFunc {
 			if r.Method != http.MethodGet && r.Method != http.MethodHead {
 				got := []byte(r.Header.Get("X-CSRF-Token"))
 				if subtle.ConstantTimeCompare(got, []byte(a.Session.CSRF)) != 1 {
-					s.fail(w, httpErr(http.StatusForbidden, "missing or invalid CSRF token"))
+					s.fail(w, httpCode(http.StatusForbidden, "csrf_invalid", "missing or invalid CSRF token"))
 					return
 				}
 			}
@@ -119,7 +125,11 @@ func (s *Server) handle(f handlerFunc, requireAuth bool) http.HandlerFunc {
 func (s *Server) fail(w http.ResponseWriter, err error) {
 	var he *httpError
 	if errors.As(err, &he) {
-		writeJSON(w, he.Code, map[string]string{"error": he.Msg})
+		body := map[string]string{"error": he.Msg}
+		if he.Key != "" {
+			body["code"] = he.Key
+		}
+		writeJSON(w, he.Code, body)
 		return
 	}
 	log.Printf("user api error: %v", err)
@@ -138,9 +148,9 @@ func decode(r *http.Request, v any) error {
 	if err := dec.Decode(v); err != nil {
 		var mbe *http.MaxBytesError
 		if errors.As(err, &mbe) {
-			return httpErr(http.StatusRequestEntityTooLarge, "request too large")
+			return httpCode(http.StatusRequestEntityTooLarge, "request_too_large", "request too large")
 		}
-		return httpErr(http.StatusBadRequest, "invalid JSON body")
+		return httpCode(http.StatusBadRequest, "invalid_json", "invalid JSON body")
 	}
 	return nil
 }
@@ -162,14 +172,14 @@ func randomToken() (string, error) {
 func (s *Server) authenticate(r *http.Request) (*authed, error) {
 	c, err := r.Cookie(cookieName)
 	if err != nil || c.Value == "" {
-		return nil, httpErr(http.StatusUnauthorized, "not signed in")
+		return nil, httpCode(http.StatusUnauthorized, "not_signed_in", "not signed in")
 	}
 	sess, user, err := s.Store.GetSession(r.Context(), s.tokenHash(c.Value))
 	if err != nil {
 		return nil, err
 	}
 	if sess == nil {
-		return nil, httpErr(http.StatusUnauthorized, "not signed in")
+		return nil, httpCode(http.StatusUnauthorized, "not_signed_in", "not signed in")
 	}
 	return &authed{User: user, Session: sess}, nil
 }
