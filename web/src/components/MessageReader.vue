@@ -1,6 +1,8 @@
 <script setup>
 import { formatDate } from '../i18n'
 import { labelFor } from '../i18n/labels'
+import { hostOf } from '../mail/address'
+import Avatar from './Avatar.vue'
 
 defineProps({
   message: { type: Object, required: true },
@@ -13,13 +15,18 @@ const fmt = (iso) => formatDate(iso, { dateStyle: 'full', timeStyle: 'short' })
 
 <template>
   <article class="reader">
-    <header>
+    <header class="rd-head">
       <h2>{{ message.subject || $t('mail.noSubject') }}</h2>
-      <dl>
-        <dt>{{ $t('mail.from') }}</dt><dd>{{ message.from }}</dd>
-        <dt>{{ $t('mail.to') }}</dt><dd>{{ message.to }}</dd>
-        <dt>{{ $t('mail.date') }}</dt><dd>{{ fmt(message.created_at) }}</dd>
-      </dl>
+      <div class="rd-meta">
+        <Avatar :address="message.from" size="lg" />
+        <div class="rd-who">
+          <div>
+            <strong>{{ message.from }}</strong>
+            <span v-if="hostOf(message.from)" class="chip">{{ hostOf(message.from) }}</span>
+          </div>
+          <div class="rd-sub">{{ $t('mail.to') }}: {{ message.to }} · {{ fmt(message.created_at) }}</div>
+        </div>
+      </div>
       <div class="actions">
         <button v-if="message.folder === 'inbox'" @click="$emit('reply')">{{ $t('mail.reply') }}</button>
         <button class="danger" @click="$emit('delete')">{{ $t('common.delete') }}</button>

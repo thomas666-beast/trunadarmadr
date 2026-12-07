@@ -1,5 +1,6 @@
 <script setup>
 import { formatDate } from '../i18n'
+import Avatar from './Avatar.vue'
 
 defineProps({
   messages: { type: Array, required: true },
@@ -22,12 +23,15 @@ const fmt = (iso) => formatDate(iso, { dateStyle: 'medium', timeStyle: 'short' }
       @click="$emit('select', m.id)"
       @keydown.enter="$emit('select', m.id)"
     >
-      <div class="row">
-        <span class="who">{{ folder === 'sent' ? m.to : m.from }}</span>
-        <time>{{ fmt(m.created_at) }}</time>
+      <Avatar :address="folder === 'sent' ? m.to : m.from" />
+      <div class="msg">
+        <div class="row">
+          <span class="who">{{ folder === 'sent' ? m.to : m.from }}</span>
+          <time>{{ fmt(m.created_at) }}</time>
+        </div>
+        <div class="subj">{{ m.subject || $t('mail.noSubject') }}</div>
+        <div class="prev">{{ m.preview }}</div>
       </div>
-      <div class="subj">{{ m.subject || $t('mail.noSubject') }}</div>
-      <div class="prev">{{ m.preview }}</div>
     </li>
     <li v-if="!messages.length && !loading" class="empty">{{ $t('mail.empty') }}</li>
     <li v-if="more" class="more">
