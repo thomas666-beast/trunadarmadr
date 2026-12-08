@@ -230,6 +230,7 @@ func (s *Server) send(w http.ResponseWriter, r *http.Request, a *authed) error {
 		To      string `json:"to"`
 		Subject string `json:"subject"`
 		Body    string `json:"body"`
+		DraftID string `json:"draft_id"`
 	}
 	if err := decode(r, &req); err != nil {
 		return err
@@ -246,6 +247,15 @@ func (s *Server) send(w http.ResponseWriter, r *http.Request, a *authed) error {
 	if err := s.checkSendLimit(w, r, a); err != nil {
 		return err
 	}
+	if req.DraftID != "" {
+		d, err := s.Store.GetMessage(r.Context(), a.User.ID, req.DraftID)
+		if err != nil {
+			return err
+		}
+		if d == nil || d.Folder != "drafts" {
+			return httpCode(http.StatusNotFound, "not_found", "draft not found")
+		}
+	}
 	id, err := s.Node.Send(r.Context(), a.User, req.To, req.Subject, req.Body)
 	switch {
 	case errors.Is(err, peerapi.ErrNoPeering):
@@ -256,6 +266,10 @@ func (s *Server) send(w http.ResponseWriter, r *http.Request, a *authed) error {
 		return httpCode(http.StatusRequestEntityTooLarge, "message_too_large", "message too large")
 	case err != nil:
 		return err
+	}
+	if req.DraftID != "" {
+		// best effort: the message is already queued; a leftover draft is harmless
+		_ = s.Store.DeleteDraft(r.Context(), a.User.ID, req.DraftID)
 	}
 	writeJSON(w, http.StatusCreated, map[string]string{"id": id})
 	return nil

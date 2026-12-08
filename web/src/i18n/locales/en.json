@@ -257,6 +257,7 @@
     "read_required": "The read state is missing from the request.",
     "invalid_address": "Enter a valid address like name@host.",
     "subject_too_long": "The subject is too long.",
+    "too_many_drafts": "You have too many drafts. Delete some first.",
     "message_too_large": "The message is too large.",
     "no_peering": "There is no active peering with that host.",
     "no_such_user": "There is no such user at that host.",

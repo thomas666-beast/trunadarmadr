@@ -83,6 +83,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/v1/folders", s.handle(s.folders, true))
 	mux.HandleFunc("GET /api/v1/messages", s.handle(s.listMessages, true))
 	mux.HandleFunc("POST /api/v1/messages", s.handle(s.send, true))
+	mux.HandleFunc("POST /api/v1/drafts", s.handle(s.createDraft, true))
+	mux.HandleFunc("PUT /api/v1/drafts/{id}", s.handle(s.updateDraft, true))
 	mux.HandleFunc("GET /api/v1/messages/{id}", s.handle(s.getMessage, true))
 	mux.HandleFunc("DELETE /api/v1/messages/{id}", s.handle(s.deleteMessage, true))
 	mux.HandleFunc("POST /api/v1/messages/{id}/read", s.handle(s.markRead, true))

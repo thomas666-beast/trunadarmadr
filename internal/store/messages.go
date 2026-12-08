@@ -145,7 +145,7 @@ func (s *Store) MoveMessage(ctx context.Context, userID int64, id, folder string
 		return ErrNotFound
 	}
 	tag, err := s.Pool.Exec(ctx,
-		`UPDATE messages SET folder=$3 WHERE id=$1::text::uuid AND user_id=$2`, id, userID, folder)
+		`UPDATE messages SET folder=$3 WHERE id=$1::text::uuid AND user_id=$2 AND folder<>'drafts' AND $3<>'drafts'`, id, userID, folder)
 	if err != nil {
 		return err
 	}
@@ -155,13 +155,13 @@ func (s *Store) MoveMessage(ctx context.Context, userID int64, id, folder string
 	return nil
 }
 
-// DeleteMessage moves a message to trash; deleting from trash removes it for good.
+// DeleteMessage moves a message to trash; deleting from trash, or a draft, removes it for good.
 func (s *Store) DeleteMessage(ctx context.Context, userID int64, id string) error {
 	if !validID(id) {
 		return ErrNotFound
 	}
 	tag, err := s.Pool.Exec(ctx,
-		`UPDATE messages SET folder='trash' WHERE id=$1::text::uuid AND user_id=$2 AND folder<>'trash'`, id, userID)
+		`UPDATE messages SET folder='trash' WHERE id=$1::text::uuid AND user_id=$2 AND folder NOT IN ('trash','drafts')`, id, userID)
 	if err != nil {
 		return err
 	}
@@ -169,7 +169,7 @@ func (s *Store) DeleteMessage(ctx context.Context, userID int64, id string) erro
 		return nil
 	}
 	tag, err = s.Pool.Exec(ctx,
-		`DELETE FROM messages WHERE id=$1::text::uuid AND user_id=$2 AND folder='trash'`, id, userID)
+		`DELETE FROM messages WHERE id=$1::text::uuid AND user_id=$2 AND folder IN ('trash','drafts')`, id, userID)
 	if err != nil {
 		return err
 	}
