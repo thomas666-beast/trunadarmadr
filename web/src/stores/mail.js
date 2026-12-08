@@ -64,15 +64,22 @@ export const useMail = defineStore('mail', {
       return this.fetchPage(false)
     },
 
+    // Background poll: adds new rows and updates existing ones (read state, status).
     async refresh() {
       if (this.loading) return
       const folder = this.folder
       try {
         const d = await get(`/messages?folder=${enc(folder)}&limit=${PAGE_SIZE}`)
         if (folder !== this.folder) return
+        const byId = new Map((d?.messages ?? []).map((m) => [m.id, m]))
         const seen = new Set(this.messages.map((m) => m.id))
-        const fresh = (d?.messages ?? []).filter((m) => !seen.has(m.id))
-        if (fresh.length) this.messages = [...fresh, ...this.messages]
+        const updated = this.messages.map((m) => (byId.has(m.id) ? { ...m, ...byId.get(m.id) } : m))
+        const fresh = [...byId.values()].filter((m) => !seen.has(m.id))
+        this.messages = [...fresh, ...updated]
+        if (this.selected && byId.has(this.selected.id)) {
+          Object.assign(this.selected, byId.get(this.selected.id))
+        }
+        if (this.selected?.folder === 'sent') await this.loadDelivery(this.selected.id)
         await this.loadFolders()
       } catch {
         // background poll: ignore transient errors; a 401 is handled globally
@@ -87,7 +94,7 @@ export const useMail = defineStore('mail', {
         const m = await get(`/messages/${id}`)
         this.selected = m
         if (m.folder === 'inbox' && !m.is_read) {
-          await post(`/messages/${id}/read`)
+          await post(`/messages/${id}/read`, { read: true })
           m.is_read = true
           const row = this.messages.find((x) => x.id === id)
           if (row) row.is_read = true
@@ -142,12 +149,14 @@ export const useMail = defineStore('mail', {
       await api('DELETE', `/drafts/${enc(draftId)}/attachments/${enc(id)}`)
     },
 
-    // Called when the compose dialog closes: refresh counts and the drafts list.
+    // Called when the compose dialog closes: refresh counts and the open folder.
     async afterCompose() {
       await this.loadFolders()
       if (this.folder === 'drafts') {
         await this.fetchPage(true)
         this.selected = null // the open draft may just have been edited or discarded
+      } else {
+        await this.refresh()
       }
     },
   },

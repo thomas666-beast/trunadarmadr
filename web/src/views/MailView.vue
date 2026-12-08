@@ -69,7 +69,7 @@ async function remove() {
 onMounted(async () => {
   await mail.loadFolders()
   await mail.openFolder('inbox')
-  timer = setInterval(() => { if (!document.hidden) mail.refresh() }, 15000)
+  timer = setInterval(() => { if (!document.hidden) mail.refresh() }, 3000)
 })
 onUnmounted(() => clearInterval(timer))
 </script>

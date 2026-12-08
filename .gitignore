@@ -10,3 +10,15 @@ internal/webui/dist/*
 # local artifacts
 demo/perf.env
 /bin/
+demo/nodes/
+demo/tls/
+demo/bin/
+demo/nodes/
+demo/tls/
+demo/bin/
+demo/*.log
+demo/*.pid
+demo/*.env
+demo/nodes/
+demo/tls/
+demo/bin/
