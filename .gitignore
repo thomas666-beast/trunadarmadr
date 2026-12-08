@@ -22,3 +22,4 @@ demo/*.env
 demo/nodes/
 demo/tls/
 demo/bin/
+/prod/
