@@ -24,6 +24,8 @@
     "drafts": "Drafts"
   },
   "mail": {
+    "attachments": "Attachments",
+    "editDraft": "Edit draft",
     "newMessage": "New message",
     "select": "Select a message",
     "empty": "No messages",
@@ -38,6 +40,15 @@
     "confirmDelete": "Delete this message?"
   },
   "compose": {
+    "attach": "Attach files",
+    "removeFile": "Remove {name}",
+    "noRecipient": "(no recipient)",
+    "saveClose": "Save & close",
+    "discard": "Discard",
+    "saving": "Saving…",
+    "saved": "Draft saved",
+    "saveFailed": "Draft not saved",
+    "notSaved": "The draft could not be saved. Close again to discard it.",
     "title": "New message",
     "to": "To",
     "toPlaceholder": "name{'@'}company.com",
@@ -257,6 +268,10 @@
     "read_required": "The read state is missing from the request.",
     "invalid_address": "Enter a valid address like name@host.",
     "subject_too_long": "The subject is too long.",
+    "too_many_attachments": "You can attach at most 5 files.",
+    "attachments_too_large": "Attachments may total at most 5 MB.",
+    "invalid_upload": "The upload could not be read.",
+    "too_many_drafts": "You have too many drafts. Delete some first.",
     "message_too_large": "The message is too large.",
     "no_peering": "There is no active peering with that host.",
     "no_such_user": "There is no such user at that host.",

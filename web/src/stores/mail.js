@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { api, get, post } from '../api'
+import { api, get, post, upload } from '../api'
 import { errorText } from '../i18n/errors'
 import { normalizeDelivery, normalizeFolders } from '../mail/normalize'
 
@@ -116,9 +116,39 @@ export const useMail = defineStore('mail', {
       await this.loadFolders()
     },
 
-    async send({ to, subject, body }) {
-      const r = await post('/messages', { to, subject, body })
+    async send({ to, subject, body, draftId }) {
+      const payload = { to, subject, body }
+      if (draftId) payload.draft_id = draftId
+      const r = await post('/messages', payload)
       return r.id
+    },
+
+    // Creates the draft on the first call, then updates it. Returns the draft id.
+    async saveDraft({ id, to, subject, body }) {
+      if (!id) return (await post('/drafts', { to, subject, body })).id
+      await api('PUT', `/drafts/${enc(id)}`, { to, subject, body })
+      return id
+    },
+
+    async discardDraft(id) {
+      await api('DELETE', `/messages/${enc(id)}`)
+    },
+
+    uploadAttachment(draftId, file) {
+      return upload(`/drafts/${enc(draftId)}/attachments`, file)
+    },
+
+    async removeAttachment(draftId, id) {
+      await api('DELETE', `/drafts/${enc(draftId)}/attachments/${enc(id)}`)
+    },
+
+    // Called when the compose dialog closes: refresh counts and the drafts list.
+    async afterCompose() {
+      await this.loadFolders()
+      if (this.folder === 'drafts') {
+        await this.fetchPage(true)
+        this.selected = null // the open draft may just have been edited or discarded
+      }
     },
   },
 })

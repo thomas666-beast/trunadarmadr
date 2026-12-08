@@ -43,6 +43,11 @@ func backoff(attempts int) time.Duration {
 
 // Send queues a message from a local user. It never queues for an unpeered company.
 func (n *Node) Send(ctx context.Context, from *store.User, to, subject, body string) (string, error) {
+	return n.SendWithAttachments(ctx, from, to, subject, body, nil)
+}
+
+// SendWithAttachments is Send with files, which travel inside the encrypted payload.
+func (n *Node) SendWithAttachments(ctx context.Context, from *store.User, to, subject, body string, atts []store.Attachment) (string, error) {
 	if !from.IsActive {
 		return "", errors.New("sender account is disabled")
 	}
@@ -56,11 +61,14 @@ func (n *Node) Send(ctx context.Context, from *store.User, to, subject, body str
 	if len(body) > store.MaxBodyLen {
 		return "", envelope.ErrTooLarge
 	}
+	if err := store.NormalizeAttachments(atts); err != nil {
+		return "", err
+	}
 	fromAddr := from.Username + "@" + n.Host
 	toAddr := toUser + "@" + toHost
 
 	if toHost == n.Host {
-		return n.sendLocal(ctx, from, fromAddr, toUser, toAddr, subject, body)
+		return n.sendLocal(ctx, from, fromAddr, toUser, toAddr, subject, body, atts)
 	}
 
 	p, err := n.Store.GetPeerByHost(ctx, toHost)
@@ -77,7 +85,7 @@ func (n *Node) Send(ctx context.Context, from *store.User, to, subject, body str
 	if err := rec.Validate(n.Now(), true); err != nil {
 		return "", fmt.Errorf("%w: %s (%v)", ErrNoPeering, toHost, err)
 	}
-	raw, err := json.Marshal(envelope.Payload{From: fromAddr, To: toAddr, Subject: subject, Body: body})
+	raw, err := json.Marshal(envelope.Payload{From: fromAddr, To: toAddr, Subject: subject, Body: body, Attachments: toEnvelopeAttachments(atts)})
 	if err != nil {
 		return "", err
 	}
@@ -87,7 +95,7 @@ func (n *Node) Send(ctx context.Context, from *store.User, to, subject, body str
 
 	m := &store.Message{
 		UserID: from.ID, Folder: "sent", PeerID: &p.ID,
-		From: fromAddr, To: toAddr, Subject: subject, Body: body, IsRead: true,
+		From: fromAddr, To: toAddr, Subject: subject, Body: body, IsRead: true, Attachments: atts,
 	}
 	if _, err := n.Store.EnqueueOutbound(ctx, m, p.ID); err != nil {
 		return "", err
@@ -95,7 +103,7 @@ func (n *Node) Send(ctx context.Context, from *store.User, to, subject, body str
 	return m.ID, nil
 }
 
-func (n *Node) sendLocal(ctx context.Context, from *store.User, fromAddr, toUser, toAddr, subject, body string) (string, error) {
+func (n *Node) sendLocal(ctx context.Context, from *store.User, fromAddr, toUser, toAddr, subject, body string, atts []store.Attachment) (string, error) {
 	rcpt, err := n.Store.GetUserByName(ctx, toUser)
 	if err != nil {
 		return "", err
@@ -103,8 +111,8 @@ func (n *Node) sendLocal(ctx context.Context, from *store.User, fromAddr, toUser
 	if rcpt == nil || !rcpt.IsActive {
 		return "", fmt.Errorf("%w: %s", ErrNoSuchUser, toAddr)
 	}
-	sent := &store.Message{UserID: from.ID, Folder: "sent", From: fromAddr, To: toAddr, Subject: subject, Body: body, IsRead: true}
-	in := &store.Message{UserID: rcpt.ID, Folder: "inbox", From: fromAddr, To: toAddr, Subject: subject, Body: body}
+	sent := &store.Message{UserID: from.ID, Folder: "sent", From: fromAddr, To: toAddr, Subject: subject, Body: body, IsRead: true, Attachments: atts}
+	in := &store.Message{UserID: rcpt.ID, Folder: "inbox", From: fromAddr, To: toAddr, Subject: subject, Body: body, Attachments: atts}
 	if err := n.Store.InsertMessagePair(ctx, sent, in); err != nil {
 		return "", err
 	}
@@ -187,8 +195,13 @@ func (n *Node) deliverOne(ctx context.Context, it store.OutboxItem) {
 		fail("peer encryption key is invalid")
 		return
 	}
+	files, err := n.Store.AttachmentsForDelivery(ctx, m.ID)
+	if err != nil {
+		retry(err.Error())
+		return
+	}
 	env, err := envelope.Build(n.Keys, peerEnc, p.RecordHash, m.ID,
-		&envelope.Payload{From: m.From, To: m.To, Subject: m.Subject, Body: m.Body}, n.Now())
+		&envelope.Payload{From: m.From, To: m.To, Subject: m.Subject, Body: m.Body, Attachments: toEnvelopeAttachments(files)}, n.Now())
 	if err != nil {
 		fail(err.Error())
 		return

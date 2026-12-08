@@ -163,7 +163,14 @@ func (s *Server) getMessage(w http.ResponseWriter, r *http.Request, a *authed) e
 	if m == nil {
 		return httpCode(http.StatusNotFound, "not_found", "not found")
 	}
-	writeJSON(w, http.StatusOK, messageJSON{m.ID, m.Folder, m.From, m.To, m.Subject, m.Body, m.IsRead, m.CreatedAt})
+	atts, err := s.Store.ListAttachments(r.Context(), a.User.ID, m.ID)
+	if err != nil {
+		return err
+	}
+	writeJSON(w, http.StatusOK, messageWithFiles{
+		messageJSON: messageJSON{m.ID, m.Folder, m.From, m.To, m.Subject, m.Body, m.IsRead, m.CreatedAt},
+		Attachments: attachmentList(atts),
+	})
 	return nil
 }
 
@@ -230,6 +237,7 @@ func (s *Server) send(w http.ResponseWriter, r *http.Request, a *authed) error {
 		To      string `json:"to"`
 		Subject string `json:"subject"`
 		Body    string `json:"body"`
+		DraftID string `json:"draft_id"`
 	}
 	if err := decode(r, &req); err != nil {
 		return err
@@ -246,7 +254,23 @@ func (s *Server) send(w http.ResponseWriter, r *http.Request, a *authed) error {
 	if err := s.checkSendLimit(w, r, a); err != nil {
 		return err
 	}
-	id, err := s.Node.Send(r.Context(), a.User, req.To, req.Subject, req.Body)
+	if req.DraftID != "" {
+		d, err := s.Store.GetMessage(r.Context(), a.User.ID, req.DraftID)
+		if err != nil {
+			return err
+		}
+		if d == nil || d.Folder != "drafts" {
+			return httpCode(http.StatusNotFound, "not_found", "draft not found")
+		}
+	}
+	var atts []store.Attachment
+	if req.DraftID != "" {
+		var lerr error
+		if atts, lerr = s.Store.LoadAttachments(r.Context(), a.User.ID, req.DraftID); lerr != nil {
+			return lerr
+		}
+	}
+	id, err := s.Node.SendWithAttachments(r.Context(), a.User, req.To, req.Subject, req.Body, atts)
 	switch {
 	case errors.Is(err, peerapi.ErrNoPeering):
 		return httpCode(http.StatusUnprocessableEntity, "no_peering", err.Error())
@@ -256,6 +280,10 @@ func (s *Server) send(w http.ResponseWriter, r *http.Request, a *authed) error {
 		return httpCode(http.StatusRequestEntityTooLarge, "message_too_large", "message too large")
 	case err != nil:
 		return err
+	}
+	if req.DraftID != "" {
+		// best effort: the message is already queued; a leftover draft is harmless
+		_ = s.Store.DeleteDraft(r.Context(), a.User.ID, req.DraftID)
 	}
 	writeJSON(w, http.StatusCreated, map[string]string{"id": id})
 	return nil

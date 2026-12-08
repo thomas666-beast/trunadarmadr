@@ -16,7 +16,7 @@ import (
 
 const (
 	Version         = 1
-	MaxPayloadBytes = (1 << 20) + (16 << 10)
+	MaxPayloadBytes = (1 << 20) + (16 << 10) + (7 << 20) + (16 << 10)
 	MaxSealedBytes  = MaxPayloadBytes + 32 + 12 + 16
 	MaxAge          = 72 * time.Hour
 	MaxFutureSkew   = 5 * time.Minute
@@ -25,10 +25,11 @@ const (
 var ErrTooLarge = errors.New("message too large")
 
 type Payload struct {
-	From    string `json:"from"`
-	To      string `json:"to"`
-	Subject string `json:"subject"`
-	Body    string `json:"body"`
+	From        string       `json:"from"`
+	To          string       `json:"to"`
+	Subject     string       `json:"subject"`
+	Body        string       `json:"body"`
+	Attachments []Attachment `json:"attachments,omitempty"`
 }
 
 type Envelope struct {
