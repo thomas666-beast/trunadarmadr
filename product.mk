@@ -9,7 +9,7 @@ SHELL := bash
 SRC ?= .env
 UI_PORT ?= 8080
 PEER_PORT ?= 18443
-PUBLIC_PEER_PORT ?= 8443
+PUBLIC_PEER_PORT ?= 443
 PDIR := $(CURDIR)/prod
 PBIN := $(PDIR)/bin/trunadarmadr
 PCHECK = [[ "$(NAME)" =~ ^[a-z][a-z0-9_]*$$ ]] || { echo "usage: make <target> NAME=<lowercase name>"; exit 1; }
@@ -26,7 +26,7 @@ prod-build:
 prod-node:
 > $(PCHECK)
 > $(PLOAD)
-> [ -n "$(HOST)" ] || { echo "usage: make prod-node NAME=x HOST=mail.example.com [UI_PORT=8080] [PEER_PORT=18443] [PUBLIC_PEER_PORT=8443] [SRC=.env]"; exit 1; }
+> [ -n "$(HOST)" ] || { echo "usage: make prod-node NAME=x HOST=peer.example.com [UIHOST=mail.example.com] [UI_PORT=8080] [PEER_PORT=18443] [PUBLIC_PEER_PORT=443] [SRC=.env]"; exit 1; }
 > [ ! -f $(PDIR)/$(NAME).env ] || { echo "node $(NAME) already exists"; exit 1; }
 > [ -x $(PBIN) ] || $(MAKE) --no-print-directory prod-build
 > t=$(PDIR)/tls/$(NAME); mkdir -p $$t; chmod 700 $(PDIR) $$t
@@ -42,6 +42,7 @@ prod-node:
 > echo "TRUNA_TRUSTED_PROXIES=127.0.0.1" >> $(PDIR)/$(NAME).env
 > sed -E -i "s|^(TRUNA_DATABASE_URL=.*/)$$D(\?.*)?\$$|\1$$db\2|" $(PDIR)/$(NAME).env
 > chmod 600 $(PDIR)/$(NAME).env
+> [ -z "$(UIHOST)" ] || echo "$(UIHOST)" > $(PDIR)/$(NAME).ui
 > grep -Eq "^TRUNA_DATABASE_URL=.*/$$db(\?|\$$)" $(PDIR)/$(NAME).env || { echo "database name not set in env"; exit 1; }
 > mout=$$($(PRUN) $(PBIN) migrate 2>&1) || { echo "$$mout"; exit 1; }
 > kout=$$($(PRUN) $(PBIN) keys 2>&1) || { echo "$$kout"; exit 1; }
@@ -83,14 +84,15 @@ prod-proxy:
 > $(PCHECK)
 > $(PEXISTS)
 > e=$(PDIR)/$(NAME).env
-> nh=$$(grep '^TRUNA_NODE_HOSTNAME=' $$e | cut -d= -f2); host=$${nh%:*}; pub=$${nh##*:}
+> nh=$$(grep '^TRUNA_NODE_HOSTNAME=' $$e | cut -d= -f2); host=$${nh%:*}; pub=$${nh##*:}; [[ "$$nh" == *:* ]] || pub=443
+> uihost=$$(cat $(PDIR)/$(NAME).ui 2>/dev/null || echo "$$host")
 > ui=$$(grep '^TRUNA_USER_ADDR=' $$e | cut -d= -f2); peer=$$(grep '^TRUNA_PEER_ADDR=' $$e | cut -d= -f2)
 > echo ""
 > echo "REVERSE PROXY REQUIRED. This node does not serve HTTPS to the public itself."
-> echo "The server admin must configure nginx, Caddy or another reverse proxy with a valid certificate for $$host:"
-> echo "  - public 443   -> http://$$ui    (web UI; send Host, X-Forwarded-For, X-Forwarded-Proto)"
-> echo "  - public $$pub  -> https://$$peer (peer API; TLS 1.3, loopback certificate is self-signed)"
-> echo "Open ports 443 and $$pub in the firewall. Keep ports $${ui##*:} and $${peer##*:} closed (localhost only)."
+> echo "The server admin must configure nginx, Caddy or another reverse proxy with valid certificates for these names:"
+> echo "  - $$uihost:443 -> http://$$ui    (web UI; send Host, X-Forwarded-For, X-Forwarded-Proto)"
+> echo "  - $$host:$$pub -> https://$$peer (peer API; TLS 1.3, loopback certificate is self-signed)"
+> echo "Open port 443 in the firewall$$([ "$$pub" = 443 ] || echo " and $$pub"). Keep ports $${ui##*:} and $${peer##*:} closed (localhost only)."
 > echo ""
 
 # Step 3: run (foreground, or BG=1 for background)
