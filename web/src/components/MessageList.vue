@@ -2,7 +2,7 @@
 import { formatDate } from '../i18n'
 import Avatar from './Avatar.vue'
 
-defineProps({
+const props = defineProps({
   messages: { type: Array, required: true },
   selectedId: String,
   folder: String,
@@ -10,6 +10,7 @@ defineProps({
   loading: Boolean,
 })
 defineEmits(['select', 'more'])
+const who = (m) => (props.folder === 'sent' || props.folder === 'drafts' ? m.to : m.from)
 const fmt = (iso) => formatDate(iso, { dateStyle: 'medium', timeStyle: 'short' })
 </script>
 
@@ -23,10 +24,10 @@ const fmt = (iso) => formatDate(iso, { dateStyle: 'medium', timeStyle: 'short' }
       @click="$emit('select', m.id)"
       @keydown.enter="$emit('select', m.id)"
     >
-      <Avatar :address="folder === 'sent' ? m.to : m.from" />
+      <Avatar :address="who(m) || '?'" />
       <div class="msg">
         <div class="row">
-          <span class="who">{{ folder === 'sent' ? m.to : m.from }}</span>
+          <span class="who">{{ who(m) || $t('compose.noRecipient') }}</span>
           <time>{{ fmt(m.created_at) }}</time>
         </div>
         <div class="subj">{{ m.subject || $t('mail.noSubject') }}</div>

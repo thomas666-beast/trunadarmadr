@@ -32,6 +32,9 @@ func prepareMessage(m *Message) error {
 	if len(m.Body) > MaxBodyLen {
 		return errors.New("body too large")
 	}
+	if err := NormalizeAttachments(m.Attachments); err != nil {
+		return err
+	}
 	if m.ID == "" {
 		m.ID = uuid.NewString()
 	} else if !validID(m.ID) {
@@ -48,7 +51,10 @@ func insertMessageQ(ctx context.Context, q execer, m *Message) error {
 		INSERT INTO messages (id, user_id, folder, peer_id, from_addr, to_addr, subject, body, is_read, created_at)
 		VALUES ($1::text::uuid, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
 		m.ID, m.UserID, m.Folder, m.PeerID, m.From, m.To, m.Subject, m.Body, m.IsRead, m.CreatedAt)
-	return err
+	if err != nil {
+		return err
+	}
+	return insertAttachmentsQ(ctx, q, m.ID, m.Attachments)
 }
 
 // EnqueueOutbound stores the sender's copy and queues it for delivery, atomically.

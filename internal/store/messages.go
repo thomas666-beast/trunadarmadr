@@ -18,16 +18,17 @@ const (
 var validFolders = map[string]bool{"inbox": true, "sent": true, "drafts": true, "trash": true}
 
 type Message struct {
-	ID        string
-	UserID    int64
-	Folder    string
-	PeerID    *int64
-	From      string
-	To        string
-	Subject   string
-	Body      string
-	IsRead    bool
-	CreatedAt time.Time
+	ID          string
+	UserID      int64
+	Folder      string
+	PeerID      *int64
+	From        string
+	To          string
+	Subject     string
+	Body        string
+	IsRead      bool
+	CreatedAt   time.Time
+	Attachments []Attachment // only set when inserting; use ListAttachments to read
 }
 
 type MessageSummary struct {

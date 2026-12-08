@@ -12,7 +12,7 @@ import (
 )
 
 const (
-	MaxEnvelopeBytes = 2 << 20
+	MaxEnvelopeBytes = 12 << 20
 	quotaWindow      = time.Hour
 	defaultInbound   = 1000
 )
@@ -97,6 +97,10 @@ func (n *Node) handleDeliver(w http.ResponseWriter, r *http.Request) error {
 	if len(payload.Subject) > store.MaxSubjectLen || len(payload.Body) > store.MaxBodyLen {
 		return apiErr(400, "message too large")
 	}
+	atts := fromEnvelopeAttachments(payload.Attachments)
+	if err := store.NormalizeAttachments(atts); err != nil {
+		return apiErr(400, "attachments rejected")
+	}
 	rcpt, err := n.Store.GetUserByName(ctx, toUser)
 	if err != nil {
 		return err
@@ -108,7 +112,7 @@ func (n *Node) handleDeliver(w http.ResponseWriter, r *http.Request) error {
 	m := &store.Message{
 		UserID: rcpt.ID, Folder: "inbox", PeerID: &p.ID,
 		From: fromUser + "@" + fromHost, To: toUser + "@" + toHost,
-		Subject: payload.Subject, Body: payload.Body, CreatedAt: now.UTC(),
+		Subject: payload.Subject, Body: payload.Body, CreatedAt: now.UTC(), Attachments: atts,
 	}
 	dup, err := n.Store.DeliverInbound(ctx, p.ID, env.MessageID, m)
 	if err != nil {

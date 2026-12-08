@@ -12,18 +12,16 @@ export class ApiError extends Error {
   }
 }
 
-export async function api(method, path, body) {
-  const headers = {}
-  if (body !== undefined) headers['Content-Type'] = 'application/json'
+async function request(method, path, headers, body) {
   if (method !== 'GET' && csrf) headers['X-CSRF-Token'] = csrf
 
   let res
   try {
     res = await fetch('/api/v1' + path, {
-    method,
-    headers,
-    credentials: 'same-origin',
-    body: body !== undefined ? JSON.stringify(body) : undefined,
+      method,
+      headers,
+      credentials: 'same-origin',
+      body,
     })
   } catch {
     throw new ApiError(0, 'network error', 'network')
@@ -39,6 +37,20 @@ export async function api(method, path, body) {
     throw new ApiError(res.status, data?.error || res.statusText || 'request failed', data?.code)
   }
   return data
+}
+
+export function api(method, path, body) {
+  const headers = {}
+  if (body !== undefined) headers['Content-Type'] = 'application/json'
+  return request(method, path, headers, body !== undefined ? JSON.stringify(body) : undefined)
+}
+
+// Sends a File as the raw request body; the name travels in X-Filename.
+export function upload(path, file) {
+  return request('POST', path, {
+    'Content-Type': file.type || 'application/octet-stream',
+    'X-Filename': encodeURIComponent(file.name),
+  }, file)
 }
 
 export const get = (path) => api('GET', path)

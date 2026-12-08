@@ -85,6 +85,9 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/v1/messages", s.handle(s.send, true))
 	mux.HandleFunc("POST /api/v1/drafts", s.handle(s.createDraft, true))
 	mux.HandleFunc("PUT /api/v1/drafts/{id}", s.handle(s.updateDraft, true))
+	mux.HandleFunc("POST /api/v1/drafts/{id}/attachments", s.handleLimit(s.uploadAttachment, true, uploadLimit))
+	mux.HandleFunc("DELETE /api/v1/drafts/{id}/attachments/{aid}", s.handle(s.deleteAttachment, true))
+	mux.HandleFunc("GET /api/v1/messages/{id}/attachments/{aid}", s.handle(s.downloadAttachment, true))
 	mux.HandleFunc("GET /api/v1/messages/{id}", s.handle(s.getMessage, true))
 	mux.HandleFunc("DELETE /api/v1/messages/{id}", s.handle(s.deleteMessage, true))
 	mux.HandleFunc("POST /api/v1/messages/{id}/read", s.handle(s.markRead, true))
@@ -96,12 +99,16 @@ func (s *Server) Handler() http.Handler {
 }
 
 func (s *Server) handle(f handlerFunc, requireAuth bool) http.HandlerFunc {
+	return s.handleLimit(f, requireAuth, maxBody)
+}
+
+func (s *Server) handleLimit(f handlerFunc, requireAuth bool, limit int64) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		h := w.Header()
 		h.Set("Cache-Control", "no-store")
 		h.Set("X-Content-Type-Options", "nosniff")
 		h.Set("Content-Security-Policy", "default-src 'none'")
-		r.Body = http.MaxBytesReader(w, r.Body, maxBody)
+		r.Body = http.MaxBytesReader(w, r.Body, limit)
 
 		var a *authed
 		if requireAuth {

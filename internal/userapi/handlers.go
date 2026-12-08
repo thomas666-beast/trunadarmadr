@@ -163,7 +163,14 @@ func (s *Server) getMessage(w http.ResponseWriter, r *http.Request, a *authed) e
 	if m == nil {
 		return httpCode(http.StatusNotFound, "not_found", "not found")
 	}
-	writeJSON(w, http.StatusOK, messageJSON{m.ID, m.Folder, m.From, m.To, m.Subject, m.Body, m.IsRead, m.CreatedAt})
+	atts, err := s.Store.ListAttachments(r.Context(), a.User.ID, m.ID)
+	if err != nil {
+		return err
+	}
+	writeJSON(w, http.StatusOK, messageWithFiles{
+		messageJSON: messageJSON{m.ID, m.Folder, m.From, m.To, m.Subject, m.Body, m.IsRead, m.CreatedAt},
+		Attachments: attachmentList(atts),
+	})
 	return nil
 }
 
@@ -256,7 +263,14 @@ func (s *Server) send(w http.ResponseWriter, r *http.Request, a *authed) error {
 			return httpCode(http.StatusNotFound, "not_found", "draft not found")
 		}
 	}
-	id, err := s.Node.Send(r.Context(), a.User, req.To, req.Subject, req.Body)
+	var atts []store.Attachment
+	if req.DraftID != "" {
+		var lerr error
+		if atts, lerr = s.Store.LoadAttachments(r.Context(), a.User.ID, req.DraftID); lerr != nil {
+			return lerr
+		}
+	}
+	id, err := s.Node.SendWithAttachments(r.Context(), a.User, req.To, req.Subject, req.Body, atts)
 	switch {
 	case errors.Is(err, peerapi.ErrNoPeering):
 		return httpCode(http.StatusUnprocessableEntity, "no_peering", err.Error())

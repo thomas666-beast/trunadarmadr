@@ -39,6 +39,17 @@ function reply() {
   }
 }
 
+function editDraft() {
+  const m = mail.selected
+  compose.value = { id: m.id, to: m.to, subject: m.subject, body: m.body, attachments: m.attachments || [] }
+}
+
+// In Drafts a click opens the draft for editing; elsewhere it opens the reader.
+async function openRow(id) {
+  await mail.openMessage(id)
+  if (mail.folder === 'drafts' && mail.selected?.id === id) editDraft()
+}
+
 async function sent(id) {
   compose.value = null
   await mail.openFolder('sent')
@@ -96,7 +107,7 @@ onUnmounted(() => clearInterval(timer))
         :folder="mail.folder"
         :more="mail.more"
         :loading="mail.loading"
-        @select="mail.openMessage"
+        @select="openRow"
         @more="mail.loadMore"
       />
     </section>
@@ -108,6 +119,7 @@ onUnmounted(() => clearInterval(timer))
         :delivery="mail.delivery"
         :delivery-error="mail.deliveryError"
         @reply="reply"
+        @edit="editDraft"
         @delete="remove"
       />
       <p v-else class="empty pad">{{ $t('mail.select') }}</p>
