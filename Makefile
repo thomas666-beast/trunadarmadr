@@ -35,3 +35,4 @@ web:
 
 release: web
 	go build -trimpath -ldflags "-s -w" -o bin/trunadarmadr ./cmd/trunadarmadr
+include demo.mk

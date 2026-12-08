@@ -48,7 +48,7 @@ describe('mail store', () => {
     await mail.loadFolders()
     await mail.openFolder('inbox')
     await mail.openMessage('m1')
-    expect(post).toHaveBeenCalledWith('/messages/m1/read')
+    expect(post).toHaveBeenCalledWith('/messages/m1/read', { read: true })
     expect(mail.messages[0].is_read).toBe(true)
     expect(mail.folders[0].unread).toBe(1)
   })
